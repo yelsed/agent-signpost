@@ -51,7 +51,7 @@ export default defineSignpost({
 });
 `;
 
-const [command = 'build', ...rest] = process.argv.slice(2);
+const USAGE = 'Usage: agent-signpost <init|build|print> [--config path] [surface]';
 
 /** @param {string[]} argv */
 function flag(argv, name) {
@@ -60,16 +60,18 @@ function flag(argv, name) {
     return index === -1 ? undefined : argv[index + 1];
 }
 
-try {
-    if (command === 'init') {
+/** @type {Record<string, (rest: string[]) => Promise<void>|void>} */
+const COMMANDS = {
+    async init() {
         const target = path.resolve(process.cwd(), 'agent-signpost.config.js');
 
         await writeFile(target, TEMPLATE, { flag: 'wx' });
         console.log(`Wrote ${path.relative(process.cwd(), target)}. Edit it, then run \`agent-signpost build\`.`);
-    } else if (command === 'build') {
+    },
+
+    async build(rest) {
         const { config, configPath } = await loadSignpostConfig({ configPath: flag(rest, 'config') });
         const results = await writeSignpost(config);
-        const changed = results.filter((result) => result.changed);
 
         console.log(`agent-signpost: ${results.length} files from ${path.relative(process.cwd(), configPath)}`);
 
@@ -77,14 +79,17 @@ try {
             console.log(`  ${result.changed ? 'updated' : 'unchanged'}  ${path.relative(process.cwd(), result.path)}`);
         }
 
-        if (changed.length === 0) {
+        if (results.every((result) => !result.changed)) {
             console.log('  nothing to do — already in sync');
         }
-    } else if (command === 'print') {
-        const { config } = await loadSignpostConfig({ configPath: flag(rest, 'config') });
-        const what = rest.find((argument) => !argument.startsWith('--')) ?? 'manifest';
+    },
 
-        const printers = {
+    async print(rest) {
+        const { config } = await loadSignpostConfig({ configPath: flag(rest, 'config') });
+        const surface = rest.find((argument) => !argument.startsWith('--')) ?? 'manifest';
+
+        /** @type {Record<string, () => string>} */
+        const SURFACES = {
             manifest: () => JSON.stringify(renderManifest(config), null, 4),
             llms: () => renderLlmsTxt(config),
             head: () => renderHeadTags(config),
@@ -94,16 +99,30 @@ try {
             nginx: () => renderNginxSnippet(config),
         };
 
-        const printer = printers[what];
+        const render = SURFACES[surface];
 
-        if (!printer) {
-            throw new Error(`Unknown surface "${what}". Try: ${Object.keys(printers).join(', ')}.`);
+        if (!render) {
+            throw new Error(`Unknown surface "${surface}". Try: ${Object.keys(SURFACES).join(', ')}.`);
         }
 
-        console.log(printer());
+        console.log(render());
+    },
+
+    help: () => console.log(USAGE),
+};
+
+COMMANDS['--help'] = COMMANDS.help;
+COMMANDS['-h'] = COMMANDS.help;
+
+const [command = 'build', ...rest] = process.argv.slice(2);
+const run = COMMANDS[command];
+
+try {
+    if (run) {
+        await run(rest);
     } else {
-        console.log('Usage: agent-signpost <init|build|print> [--config path] [surface]');
-        process.exitCode = command === 'help' || command === '--help' ? 0 : 1;
+        console.log(USAGE);
+        process.exitCode = 1;
     }
 } catch (error) {
     console.error(`agent-signpost: ${error instanceof Error ? error.message : error}`);
