@@ -1,0 +1,11 @@
+{
+    "name": "agent-signpost-example-static-site",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "signpost": "agent-signpost build"
+    },
+    "devDependencies": {
+        "agent-signpost": "file:../.."
+    }
+}

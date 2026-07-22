@@ -1,0 +1,61 @@
+{
+    "name": "agent-signpost",
+    "version": "0.1.0",
+    "description": "Tell AI agents that your app also speaks a machine-facing channel — llms.txt, .well-known manifest, <head> tags and Link headers from one config file.",
+    "keywords": [
+        "ai-agents",
+        "llms-txt",
+        "well-known",
+        "agent-discovery",
+        "mcp",
+        "crawler"
+    ],
+    "license": "MIT",
+    "author": "yelsed",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/yelsed/agent-signpost.git"
+    },
+    "type": "module",
+    "engines": {
+        "node": ">=18"
+    },
+    "main": "./src/index.js",
+    "types": "./types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./types/index.d.ts",
+            "default": "./src/index.js"
+        },
+        "./vite": {
+            "types": "./types/vite.d.ts",
+            "default": "./src/vite.js"
+        },
+        "./server": {
+            "types": "./types/server.d.ts",
+            "default": "./src/server.js"
+        },
+        "./agents": {
+            "types": "./types/agents.d.ts",
+            "default": "./src/agents.js"
+        }
+    },
+    "bin": {
+        "agent-signpost": "./bin/agent-signpost.js"
+    },
+    "files": [
+        "bin",
+        "src",
+        "types",
+        "README.md"
+    ],
+    "scripts": {
+        "test": "node --test",
+        "types": "tsc",
+        "prepublishOnly": "npm run test && npm run types"
+    },
+    "devDependencies": {
+        "@types/node": "^26.1.1",
+        "typescript": "^5.8.3"
+    }
+}
