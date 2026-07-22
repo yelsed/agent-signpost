@@ -129,6 +129,12 @@ export function absoluteUrl(base, target) {
         return target;
     }
 
+    // Concatenated rather than resolved through `new URL`, which percent-encodes the braces in a
+    // documented template like `/s/{uuid}` and turns it into something no reader can act on.
+    if (target.startsWith('/')) {
+        return `${base}${target}`;
+    }
+
     return new URL(target, `${base}/`).toString();
 }
 

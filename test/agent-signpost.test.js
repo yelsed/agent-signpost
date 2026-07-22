@@ -82,6 +82,15 @@ test('relative document urls become absolute, head tags stay root-relative', () 
     assert.doesNotMatch(tags, /wswplay\.test/);
 });
 
+test('a documented url template survives being made absolute', () => {
+    const templated = defineSignpost({
+        site: { name: 'x', url: 'https://x.test' },
+        documents: [{ title: 'Shared result', url: '/s/{uuid}' }],
+    });
+
+    assert.equal(templated.documents[0].url, 'https://x.test/s/{uuid}');
+});
+
 test('the mcp alias appears only when a live mcp channel backs it', () => {
     assert.equal(renderArtifacts(plannedOnly)['/.well-known/mcp.json'], undefined);
 
