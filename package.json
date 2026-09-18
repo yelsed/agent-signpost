@@ -38,6 +38,18 @@
         "./agents": {
             "types": "./types/agents.d.ts",
             "default": "./src/agents.js"
+        },
+        "./pageview-ping": {
+            "types": "./types/pageview-ping.d.ts",
+            "default": "./src/pageview-ping.js"
+        },
+        "./known-ai-agents": {
+            "types": "./types/known-ai-agents.d.ts",
+            "default": "./src/known-ai-agents.js"
+        },
+        "./agent-access-methods": {
+            "types": "./types/agent-access-methods.d.ts",
+            "default": "./src/agent-access-methods.js"
         }
     },
     "bin": {

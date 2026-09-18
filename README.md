@@ -126,6 +126,60 @@ identifyAgent(request.headers.get('user-agent'));
 `search` (building an index), `user-fetch` (someone is waiting for this page in a chat right now).
 The last one is the one worth handing a machine-readable response to.
 
+## Counting which agents read the sign
+
+The sign tells an agent where the door is. If you also want to know which agents walked up to it, there
+is a pinger — opt-in, and **server-side**, because the agents worth counting are mostly the ones that
+fetch with a plain HTTP client and never run your JavaScript.
+
+```js
+import { createPageviewPing } from 'agent-signpost/pageview-ping';
+
+const ping = createPageviewPing({
+    endpoint: process.env.PAGEVIEW_ENDPOINT, // any JSON-POST endpoint you run or rent
+    agents: ['claudebot', 'ccbot'],          // curated ids — see KNOWN_AI_AGENTS
+});
+
+if (ping.enabled) {
+    app.use((req, res, next) => ping.middleware(req, res, next)); // any Connect-style stack
+}
+```
+
+`ping.middleware` exists only when the pinger is enabled — with absent or invalid configuration there
+is nothing to install, so the gate is not ceremony; it is the difference between "no pinger" and a
+boot-time crash.
+
+That is the whole adoption: one endpoint, a list of agents. The body's shape is yours — `{path}` and
+`{userAgent}` are replaced recursively anywhere in the template, and the default body is simply
+`{ path, userAgent }`:
+
+```js
+payload: { events: [{ type: 'pageview', meta: { page: '{path}', agent: '{userAgent}' } }] }
+```
+
+The raw, unmodified User-Agent is also sent in the `x-agent-signpost-original-user-agent` header,
+because the target would otherwise see *your server's* HTTP client, not the agent — and a target that
+cannot tell which agent pinged cannot name one nobody has written down yet.
+
+**Curated agents, and the ones that are not.** `KNOWN_AI_AGENTS` is the known crawlers as data, with
+identity (name, vendor) and access method (`plain-http`, `js-browser`, `search-index`,
+`on-behalf-of-user`, `mcp` — see `ACCESS_METHODS`) kept as separate facts. A new agent does not wait
+for a release:
+
+```js
+customAgents: [{ name: 'FancyNewCrawler', userAgentTokens: ['fancynewcrawler'] }],
+patterns: ['somecrawler'], // or a bare pattern, while the name is still unknown
+```
+
+The method vocabulary is extended in the same breath: `methods: [{ id, name, description }]` adds
+entries to the pinger's effective vocabulary without a release, and a configured id overrides its
+curated record.
+
+**What it is not.** Nothing is stored in your app and nothing is logged; a ping that fails —
+times out, is refused, redirects — is dropped silently, and the visitor is never made to wait for it.
+Absent or invalid configuration is inert: no middleware to install, no requests, ever. Where the
+pings go is yours to choose; this library does not name or ship a target.
+
 ## CLI
 
 ```
