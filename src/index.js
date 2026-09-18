@@ -24,3 +24,13 @@ export {
 export { renderArtifacts, writeSignpost } from './write.js';
 
 export { KNOWN_AGENTS, identifyAgent, isAgentRequest, userAgentOf } from './agents.js';
+
+export { ACCESS_METHODS } from './agent-access-methods.js';
+
+export { KNOWN_AI_AGENTS } from './known-ai-agents.js';
+
+export {
+    createPageviewPing,
+    DEFAULT_PAGEVIEW_TIMEOUT_MS,
+    PAGEVIEW_PING_HEADER,
+} from './pageview-ping.js';
